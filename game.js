@@ -2,11 +2,9 @@
 (function () {
   'use strict';
 
-  const canvas = document.getElementById('map');
-  const ctx = canvas.getContext('2d');
-
   // ---- 게임 상태 ----
   let G = null;
+  let mapInited = false;
 
   function newGame(diff) {
     const d = DIFFICULTY[diff];
@@ -47,103 +45,9 @@
     renderLog();
   }
 
-  // ================= 렌더링 =================
-  function nodeRadius(t) { return Math.max(15, Math.min(34, 15 + t * 0.72)); }
-
-  function colorFor(owner, dark) {
-    if (owner === 'south') return dark ? '#1b4f8f' : '#2f7de1';
-    if (owner === 'north') return dark ? '#8c2723' : '#d8403a';
-    return dark ? '#444d59' : '#6b7785';
-  }
-
+  // ================= 렌더링 (3D 위임) =================
   function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // 인접선
-    ctx.lineWidth = 2;
-    const drawn = new Set();
-    G.provs.forEach(p => {
-      (ADJACENCY[p.id] || []).forEach(nid => {
-        const key = [p.id, nid].sort().join('-');
-        if (drawn.has(key)) return;
-        drawn.add(key);
-        const q = prov(nid);
-        const front = p.owner !== q.owner;
-        ctx.strokeStyle = front ? 'rgba(233,119,43,.55)' : 'rgba(120,140,160,.20)';
-        ctx.lineWidth = front ? 3 : 2;
-        if (front) ctx.setLineDash([6, 5]); else ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(q.x, q.y);
-        ctx.stroke();
-      });
-    });
-    ctx.setLineDash([]);
-
-    const sel = G.selected ? prov(G.selected) : null;
-
-    // 노드
-    G.provs.forEach(p => {
-      const r = nodeRadius(p.troops);
-      const isSel = sel && sel.id === p.id;
-      const attackable = sel && sel.owner === 'south' && p.owner === 'north' &&
-        isAdj(sel.id, p.id) && !G.acted.has(sel.id);
-      const reinforceable = sel && sel.owner === 'south' && p.owner === 'south' &&
-        p.id !== sel.id && isAdj(sel.id, p.id) && !G.acted.has(sel.id);
-
-      // 그림자
-      ctx.beginPath();
-      ctx.arc(p.x, p.y + 3, r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,0,0,.35)';
-      ctx.fill();
-
-      // 본체
-      const grad = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.2, p.x, p.y, r);
-      grad.addColorStop(0, colorFor(p.owner, false));
-      grad.addColorStop(1, colorFor(p.owner, true));
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // 테두리
-      ctx.lineWidth = isSel ? 4 : 2;
-      ctx.strokeStyle = isSel ? '#ffffff' : (p.capital ? '#e9b949' : 'rgba(255,255,255,.35)');
-      ctx.stroke();
-
-      // 공격/이동 가능 표시
-      if (attackable || reinforceable) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2);
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = attackable ? '#ff5a52' : '#46c06a';
-        ctx.setLineDash([4, 4]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      // 수도 별
-      if (p.capital) {
-        ctx.fillStyle = '#e9b949';
-        ctx.font = '13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('★', p.x, p.y - r - 4);
-      }
-
-      // 병력 지수
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(p.troops, p.x, p.y);
-
-      // 이름
-      ctx.fillStyle = '#cdd9e6';
-      ctx.font = '11px sans-serif';
-      ctx.textBaseline = 'top';
-      ctx.fillText(p.name, p.x, p.y + r + 3);
-    });
-    ctx.textBaseline = 'alphabetic';
+    if (window.Map3D && window.Map3D.ready) window.Map3D.update(G);
   }
 
   // ================= UI 갱신 =================
@@ -508,33 +412,13 @@
     draw(); // 종료 화면 뒤로 최종 전황 갱신
   }
 
-  // ================= 입력 =================
-  function canvasPoint(e) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: (e.clientX - rect.left) * (canvas.width / rect.width),
-      y: (e.clientY - rect.top) * (canvas.height / rect.height),
-    };
-  }
-
-  function hitProvince(x, y) {
-    let best = null, bestD = Infinity;
-    G.provs.forEach(p => {
-      const r = nodeRadius(p.troops);
-      const d = Math.hypot(p.x - x, p.y - y);
-      if (d <= r + 4 && d < bestD) { best = p; bestD = d; }
-    });
-    return best;
-  }
-
-  canvas.addEventListener('click', e => {
-    if (G.over) return;
-    const pt = canvasPoint(e);
-    const hit = hitProvince(pt.x, pt.y);
-    if (!hit) { G.selected = null; renderAll(); return; }
-
+  // ================= 입력 (3D 마커 클릭) =================
+  function onProvinceClick(id) {
+    if (!G || G.over) return;
+    const hit = prov(id);
+    if (!hit) return;
     const sel = G.selected ? prov(G.selected) : null;
-    // 아군 선택 상태에서 인접 적 클릭 → 즉시 공격
+    // 아군 선택 상태에서 인접 적 클릭 → 즉시 공격 / 인접 아군 클릭 → 증원
     if (sel && sel.owner === 'south' && !G.acted.has(sel.id) && isAdj(sel.id, hit.id)) {
       if (hit.owner === 'north') { attack(sel.id, hit.id); return; }
       if (hit.owner === 'south' && sel.troops > 1) { moveTroops(sel.id, hit.id); return; }
@@ -542,7 +426,7 @@
     G.selected = hit.id;
     if (hit.owner === 'south') buildProvId = hit.id;
     renderAll();
-  });
+  }
 
   document.getElementById('prov-actions').addEventListener('click', e => {
     const btn = e.target.closest('button');
@@ -582,6 +466,30 @@
     document.getElementById('overlay').classList.add('hidden');
     document.getElementById('endscreen').classList.add('hidden');
     document.getElementById('end-turn').disabled = false;
+
+    // 3D 지도 초기화 (최초 1회). Three.js 모듈이 아직 안 떴으면 잠시 대기.
+    if (!mapInited) {
+      let waited = 0;
+      const tryInit = () => {
+        if (window.Map3D) {
+          window.Map3D.init(G.provs, onProvinceClick);
+          mapInited = true;
+          renderAll();
+        } else if (waited < 8000) {
+          waited += 100;
+          setTimeout(tryInit, 100);
+        } else {
+          const ld = document.getElementById('map-loading');
+          if (ld) {
+            ld.classList.remove('hidden');
+            ld.style.color = '#e9772b';
+            ld.textContent = '⚠️ 3D 엔진(Three.js) 로딩 실패 — 인터넷 연결을 확인하세요';
+          }
+        }
+      };
+      tryInit();
+    }
+
     log(`전쟁이 시작되었습니다. 난이도: ${G.cfg.label}. 평양으로 진격하십시오!`, 'l-info');
     renderAll();
   }

@@ -28,13 +28,14 @@
     </header>
 
     <div id="main">
-      <!-- 지도 -->
+      <!-- 3D 위성 지도 -->
       <div id="map-wrap">
-        <canvas id="map" width="760" height="900"></canvas>
+        <div id="scene"></div>
+        <div id="map-loading">🛰️ 위성 지도 로딩 중…</div>
         <div id="map-legend">
           <span><i class="swatch south"></i>대한민국</span>
           <span><i class="swatch north"></i>북한</span>
-          <span><i class="swatch neutral"></i>중립</span>
+          <span class="hintline">드래그=회전 · 휠=확대 · 지역 클릭=선택/공격</span>
         </div>
       </div>
 
@@ -99,7 +100,16 @@
     </div>
   </div>
 
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+    }
+  }
+  </script>
   <script src="data.js"></script>
+  <script type="module" src="map3d.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
