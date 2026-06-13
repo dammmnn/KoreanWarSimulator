@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>대한민국 전쟁 시뮬레이터</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 상단 국가 자원 바 -->
+    <header id="topbar">
+      <div class="brand">
+        <span class="flag">🇰🇷</span>
+        <span class="title">대한민국 전쟁 시뮬레이터</span>
+      </div>
+      <div class="resources">
+        <div class="res" title="국고 자금"><span class="ico">₩</span><span id="res-money">0</span></div>
+        <div class="res" title="동원 가능 인력"><span class="ico">👥</span><span id="res-manpower">0</span></div>
+        <div class="res" title="군수 물자"><span class="ico">📦</span><span id="res-supply">0</span></div>
+        <div class="res" title="미국의 지원도"><span class="ico">🤝</span><span id="res-us">0</span></div>
+        <div class="res" title="전쟁 지지율"><span class="ico">📣</span><span id="res-morale">0</span></div>
+      </div>
+      <div class="turnbox">
+        <span id="turn-label">1주차</span>
+        <button id="end-turn">턴 종료 ▶</button>
+      </div>
+    </header>
+
+    <div id="main">
+      <!-- 지도 -->
+      <div id="map-wrap">
+        <canvas id="map" width="760" height="900"></canvas>
+        <div id="map-legend">
+          <span><i class="swatch south"></i>대한민국</span>
+          <span><i class="swatch north"></i>북한</span>
+          <span><i class="swatch neutral"></i>중립</span>
+        </div>
+      </div>
+
+      <!-- 우측 패널 -->
+      <aside id="sidebar">
+        <section id="province-panel" class="panel">
+          <h2 id="prov-name">지역을 선택하세요</h2>
+          <div id="prov-owner" class="prov-owner"></div>
+          <div class="stat-grid">
+            <div class="stat"><label>주둔 병력</label><span id="prov-troops">-</span></div>
+            <div class="stat"><label>요새화</label><span id="prov-fort">-</span></div>
+            <div class="stat"><label>산업</label><span id="prov-industry">-</span></div>
+            <div class="stat"><label>인구(만)</label><span id="prov-pop">-</span></div>
+          </div>
+          <div id="prov-actions"></div>
+        </section>
+
+        <section id="build-panel" class="panel">
+          <h3>🏭 군대 편성</h3>
+          <div id="build-list"></div>
+        </section>
+
+        <section id="diplo-panel" class="panel">
+          <h3>🌐 외교 / 국정</h3>
+          <div id="diplo-list"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 하단 로그 -->
+    <footer id="logbar">
+      <div id="log"></div>
+    </footer>
+  </div>
+
+  <!-- 시작 화면 -->
+  <div id="overlay" class="overlay">
+    <div class="overlay-card">
+      <h1>대한민국 전쟁 시뮬레이터</h1>
+      <p class="subtitle">한반도 통일 대전략 시뮬레이션</p>
+      <p class="brief">
+        당신은 대한민국의 최고 통수권자입니다. 경제를 운영해 자금과 군수물자를 확보하고,
+        사단을 편성해 휴전선 너머로 진격하십시오. <b>평양</b>을 점령하면 한반도를 통일하고 승리합니다.
+        단, <b>서울</b>이 함락되면 패배합니다.
+      </p>
+      <div class="diff-select">
+        <button class="diff" data-diff="easy">평이 (Easy)</button>
+        <button class="diff selected" data-diff="normal">표준 (Normal)</button>
+        <button class="diff" data-diff="hard">치열 (Hard)</button>
+      </div>
+      <button id="start-btn">전쟁 개시</button>
+      <p class="hint">팁: 지역을 클릭해 선택하고, 인접 적 지역을 다시 클릭하면 공격합니다.</p>
+    </div>
+  </div>
+
+  <!-- 종료 화면 -->
+  <div id="endscreen" class="overlay hidden">
+    <div class="overlay-card">
+      <h1 id="end-title">승리!</h1>
+      <p id="end-text"></p>
+      <button id="restart-btn">다시 시작</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
